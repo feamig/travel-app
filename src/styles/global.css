@@ -19,3 +19,7 @@
 
 /* Selected destination and route summary in the desktop sidebar. */
 .destination-panel{height:100%;overflow:auto}.destination-back{display:inline-flex;align-items:center;gap:7px;padding:8px 0;margin:0 0 12px;background:transparent;color:var(--blue);font-size:12px;font-weight:600}.destination-image{display:block;width:100%;height:176px;object-fit:cover;border-radius:16px}.destination-content{padding:15px 2px}.destination-content>small,.route-card>small{font-size:9px;letter-spacing:.12em;font-weight:700;color:var(--muted)}.destination-content h2{margin:7px 0 4px;font-size:22px;line-height:1.2}.destination-content>p{margin:0;color:var(--muted);font-size:12px}.destination-meta{display:flex;gap:14px;margin-top:13px;font-size:11px;color:var(--muted)}.route-card{margin:20px 0 14px;padding:15px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}.route-card>p{font-size:12px;line-height:1.5;color:var(--muted)}.route-stats{display:flex;align-items:baseline;gap:12px;margin:10px 0 4px}.route-stats strong{font-size:25px}.route-stats span{font-size:13px;color:var(--muted)}.route-card .route-note{margin:7px 0 0;font-size:10px}
+
+/* Hide the sidebar scrollbar while preserving touch/trackpad scrolling. */
+.side-panel,.destination-panel{scrollbar-width:none;-ms-overflow-style:none}
+.side-panel::-webkit-scrollbar,.destination-panel::-webkit-scrollbar{display:none;width:0;height:0}
