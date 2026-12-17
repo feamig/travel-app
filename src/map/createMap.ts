@@ -27,6 +27,7 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
  map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors'}),'bottom-right');
  let fallbackTimer:ReturnType<typeof setTimeout>|undefined;
  let fallbackUsed=false;
+ let vectorSourceFailed=false;
  const activateFallback=()=>{
   if(fallbackUsed||offline)return;
   fallbackUsed=true;
@@ -34,10 +35,11 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
   map.setStyle(rasterFallbackStyle);
  };
  fallbackTimer=setTimeout(activateFallback,10000);
- map.on('idle',()=>{if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=undefined}});
+ map.on('idle',()=>{if(!vectorSourceFailed&&fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=undefined}});
  map.on('error',event=>{
   console.error('[Travel map]',event.error||event);
   if(!fallbackUsed&&!offline&&'sourceId'in event&&event.sourceId==='openmaptiles'){
+   vectorSourceFailed=true;
    if(fallbackTimer)clearTimeout(fallbackTimer);
    fallbackTimer=setTimeout(activateFallback,1800);
   }
