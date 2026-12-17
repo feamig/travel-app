@@ -21,27 +21,36 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
   zoom:config.map.initialZoom,
   attributionControl:false,
   maxPitch:65,
-  renderWorldCopies:true
+  renderWorldCopies:true,
+  trackResize:true
  });
  map.addControl(new maplibregl.NavigationControl({showCompass:true,showZoom:false,visualizePitch:true}),'top-right');
  map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors'}),'bottom-right');
+
  let fallbackTimer:ReturnType<typeof setTimeout>|undefined;
  let fallbackUsed=false;
- let vectorSourceFailed=false;
  const activateFallback=()=>{
   if(fallbackUsed||offline)return;
   fallbackUsed=true;
-  console.warn('[Travel map] Vector map unavailable; switching to raster fallback.');
+  if(fallbackTimer)clearTimeout(fallbackTimer);
+  console.warn('[Travel map] OpenFreeMap indisponível; ativando mapa raster alternativo.');
   map.setStyle(rasterFallbackStyle);
  };
- fallbackTimer=setTimeout(activateFallback,10000);
- map.on('idle',()=>{if(!vectorSourceFailed&&fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=undefined}});
+ // If style/tile loading stalls or the vector source reports an error, keep the
+ // map usable with the public OSM raster tiles instead of leaving a blank canvas.
+ fallbackTimer=setTimeout(activateFallback,9000);
+ map.on('idle',()=>{
+  if(fallbackUsed)return;
+  if(map.isSourceLoaded('openmaptiles')&&fallbackTimer){
+   clearTimeout(fallbackTimer);
+   fallbackTimer=undefined;
+  }
+ });
  map.on('error',event=>{
   console.error('[Travel map]',event.error||event);
-  if(!fallbackUsed&&!offline&&'sourceId'in event&&event.sourceId==='openmaptiles'){
-   vectorSourceFailed=true;
+  if(!fallbackUsed&&!offline&&event.sourceId==='openmaptiles'){
    if(fallbackTimer)clearTimeout(fallbackTimer);
-   fallbackTimer=setTimeout(activateFallback,1800);
+   fallbackTimer=setTimeout(activateFallback,1200);
   }
  });
  map.on('load',()=>map.resize());
