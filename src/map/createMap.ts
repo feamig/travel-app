@@ -64,14 +64,17 @@ function applyStreetStyle(map:MapLibreMap,dark:boolean){
 
  const add=(layer:any)=>{if(!map.getLayer(layer.id))map.addLayer({source:'openmaptiles',...layer})};
  const line=(id:string,filter:any,paintProps:any,minzoom=12,cap='round')=>add({id,type:'line','source-layer':'transportation',minzoom,filter,layout:{'line-cap':cap,'line-join':'round'},paint:paintProps});
- const roads=inClass([...MAIN,'service']);
+ const flat:any=['!=',['get','brunnel'],'bridge'];
+ const roads:any=['all',inClass([...MAIN,'service']),flat];
  line('st-sidewalk',roads,{'line-color':p.side,'line-width':roadWidth(14)});
  line('st-road',roads,{'line-color':p.asphalt,'line-width':roadWidth()});
+ // De longe, antes do 3D aparecer, as pontes continuam visíveis no plano.
+ add({id:'st-bridge-far',type:'line','source-layer':'transportation',maxzoom:14,filter:['all',inClass([...MAIN,'service']),['==',['get','brunnel'],'bridge']],paint:{'line-color':p.asphalt,'line-width':roadWidth()}});
  line('st-cycle',['==',['get','subclass'],'cycleway'],{'line-color':p.cycle,'line-width':['interpolate',['exponential',2],['zoom'],14,1,18,9]},14);
- line('st-edge',inClass(MAIN),{'line-color':p.mark,'line-gap-width':['interpolate',['exponential',2],['zoom'],15,2,18,20,20,80],'line-width':1,'line-dasharray':[6,5],'line-opacity':.7},16,'butt');
- line('st-lane',inClass(MAIN),{'line-color':p.mark,'line-width':1.5,'line-dasharray':[10,8]},15,'butt');
+ line('st-edge',['all',inClass(MAIN),flat],{'line-color':p.mark,'line-gap-width':['interpolate',['exponential',2],['zoom'],15,2,18,20,20,80],'line-width':1,'line-dasharray':[6,5],'line-opacity':.7},16,'butt');
+ line('st-lane',['all',inClass(MAIN),flat],{'line-color':p.mark,'line-width':1.5,'line-dasharray':[10,8]},15,'butt');
  line('st-rail',inClass(['rail','transit']),{'line-color':'#B5B8B8','line-width':['interpolate',['linear'],['zoom'],13,1,18,4]},13);
- add({id:'st-arrows',type:'symbol','source-layer':'transportation',minzoom:16,filter:['all',inClass(MAIN),['match',['get','oneway'],[1,-1],true,false]],layout:{'symbol-placement':'line','symbol-spacing':140,'icon-image':'road-arrow','icon-rotate':['match',['get','oneway'],-1,180,0],'icon-rotation-alignment':'map','icon-pitch-alignment':'map'}});
+ add({id:'st-arrows',type:'symbol','source-layer':'transportation',minzoom:16,filter:['all',inClass(MAIN),flat,['match',['get','oneway'],[1,-1],true,false]],layout:{'symbol-placement':'line','symbol-spacing':140,'icon-image':'road-arrow','icon-rotate':['match',['get','oneway'],-1,180,0],'icon-rotation-alignment':'map','icon-pitch-alignment':'map'}});
  add({id:'st-street-names',type:'symbol','source-layer':'transportation_name',minzoom:14,layout:{'symbol-placement':'line','text-field':['coalesce',['get','name:pt'],['get','name']],'text-font':['Noto Sans Bold'],'text-transform':'uppercase','text-size':['interpolate',['linear'],['zoom'],14,10,19,18],'text-pitch-alignment':'map','text-letter-spacing':.04},paint:{'text-color':'#fff','text-halo-color':'#6A6F72','text-halo-width':1.4}});
 
  // Prédios: paredes em tons de tijolo/creme (variando por edifício) + telhado.
@@ -81,9 +84,9 @@ function applyStreetStyle(map:MapLibreMap,dark:boolean){
  add({id:'st-walls',...building,paint:{'fill-extrusion-color':wall,'fill-extrusion-height':height,'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-vertical-gradient':true}});
  add({id:'st-roofs',...building,minzoom:15,paint:{'fill-extrusion-color':['case',['==',['%',['to-number',['id'],0],3],0],p.roof,p.walls[1]],'fill-extrusion-base':height,'fill-extrusion-height':['+',height,1]}});
 
- // Árvores 3D (dados preenchidos em plantTrees).
- if(!map.getSource('st-trees'))map.addSource('st-trees',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
- add({id:'st-trees',source:'st-trees',type:'fill-extrusion',minzoom:15.5,paint:{'fill-extrusion-color':['match',['get','part'],'trunk',p.trunk,'top',p.leafTop,p.leaf],'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
+ // Pontes, viadutos e rodovias em 3D (dados preenchidos em buildRoads3D).
+ if(!map.getSource('st-3d'))map.addSource('st-3d',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ add({id:'st-3d',source:'st-3d',type:'fill-extrusion',minzoom:14,paint:{'fill-extrusion-color':['match',['get','part'],'deck',p.asphalt,'mark',p.mark,'rail',p.side,p.walls[4]],'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
 
  const kind:any=['match',['get','class'],['restaurant','fast_food','cafe','bar','beer'],'food',['museum','art_gallery','attraction'],'museum',['park','garden'],'park',['bus','railway'],'transit','parking','parking',['shop','grocery','clothing_store'],'shop','other'];
  const color:any=['match',kind,...Object.entries(PINS).slice(0,-1).flatMap(([k,v])=>[k,v[0]]),dark?p.text:p.text];
@@ -95,108 +98,69 @@ function applyStreetStyle(map:MapLibreMap,dark:boolean){
  map.setLight({anchor:'viewport',position:[1.3,210,35],intensity:dark?.2:.3,color:'#FFF6EA'});
 }
 
-/** Textura de ondas que se repete sem emendas; "phase" move as cristas. */
-function waveImage(phase:number){
- const size=128,data=new Uint8Array(size*size*4);
- for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const bend=y+5*Math.sin(x/64*Math.PI*2+phase);
-  const crest=Math.max(0,Math.sin(bend/32*Math.PI*2-phase))**8;
-  // Trechos mais fortes e mais fracos, para as ondas não parecerem listras.
-  const patch=.55+.45*Math.sin((x+y)/128*Math.PI*2+phase);
-  data.set([255,255,255,Math.round(crest*patch*150)],(y*size+x)*4);
- }
- return{width:size,height:size,data};
-}
-function addWaves(map:MapLibreMap){
- if(!map.getSource('openmaptiles'))return;
- if(!map.hasImage('water-waves'))map.addImage('water-waves',waveImage(0),{pixelRatio:1});
- const layers=map.getStyle().layers,above=layers[layers.findIndex(l=>l.id==='water')+1]?.id;
- if(!map.getLayer('st-water-waves'))map.addLayer({id:'st-water-waves',type:'fill',source:'openmaptiles','source-layer':'water',paint:{'fill-pattern':'water-waves'}},above);
-}
-function animateWaves(map:MapLibreMap){
- if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return()=>{};
- let phase=0;
- // Cerca de 10 quadros por segundo, um ciclo a cada 4 s: movimento moderado e leve.
- const timer=window.setInterval(()=>{
-  if(document.hidden||!map.hasImage('water-waves'))return;
-  phase=(phase+Math.PI/20)%(Math.PI*2);
-  map.updateImage('water-waves',waveImage(phase));
- },100);
- return()=>window.clearInterval(timer);
-}
-
 type XY=[number,number];
-/** Planta árvores ao longo das ruas e dentro das áreas verdes visíveis. */
-function plantTrees(map:MapLibreMap){
- const source=map.getSource('st-trees') as GeoJSONSource|undefined;
- if(!source||map.getZoom()<15.5)return;
+/**
+ * Ergue pontes e viadutos (com rampas, pilares e guarda-corpos) e dá volume às rodovias.
+ * O traçado vem do OpenStreetMap; as alturas são estimadas pelo nível ("layer") da via.
+ */
+function buildRoads3D(map:MapLibreMap){
+ const source=map.getSource('st-3d') as GeoJSONSource|undefined;
+ if(!source||map.getZoom()<14)return;
  const c=map.getCenter(),kx=111320*Math.cos(c.lat*Math.PI/180),ky=110540;
  const toM=([x,y]:number[]):XY=>[(x-c.lng)*kx,(y-c.lat)*ky];
  const toLL=(x:number,y:number):XY=>[c.lng+x/kx,c.lat+y/ky];
- const query=(sourceLayer:string)=>map.querySourceFeatures('openmaptiles',{sourceLayer});
- const rings=(g:any):XY[][]=>(g.type==='Polygon'?[g.coordinates[0]]:g.type==='MultiPolygon'?g.coordinates.map((x:any)=>x[0]):[]).map((r:number[][])=>r.map(toM));
- const boxed=(pts:XY[])=>({pts,x0:Math.min(...pts.map(q=>q[0])),x1:Math.max(...pts.map(q=>q[0])),y0:Math.min(...pts.map(q=>q[1])),y1:Math.max(...pts.map(q=>q[1]))});
- const inside=(x:number,y:number,s:ReturnType<typeof boxed>)=>{
-  if(x<s.x0||x>s.x1||y<s.y0||y>s.y1)return false;
-  let hit=false;
-  for(let i=0,j=s.pts.length-1;i<s.pts.length;j=i++){
-   const[ax,ay]=s.pts[i],[bx,by]=s.pts[j];
-   if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)hit=!hit;
-  }
-  return hit;
+ const node=([x,y]:XY)=>`${Math.round(x/2)},${Math.round(y/2)}`;
+ const roads=map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation'})
+  .filter(f=>[...MAIN,'service'].includes(f.properties.class)&&f.properties.brunnel!=='tunnel')
+  .flatMap(f=>{
+   const g=f.geometry as any,lines:number[][][]=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+   return lines.map(l=>({pts:l.map(toM),p:f.properties}));
+  });
+ // Pontos onde uma ponte encontra o chão: ali começa a rampa.
+ const ground=new Set(roads.filter(r=>r.p.brunnel!=='bridge').flatMap(r=>r.pts.map(node)));
+ const features:any[]=[],done=new Set<string>();
+ // Retângulo ao longo do trecho a→b, deslocado "off" metros do eixo.
+ const slab=(a:XY,b:XY,off:number,width:number,base:number,top:number,part:string)=>{
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/len,ny=(b[0]-a[0])/len;
+  const at=(q:XY,d:number)=>toLL(q[0]+nx*d,q[1]+ny*d);
+  const l=off+width/2,r=off-width/2;
+  features.push({type:'Feature',properties:{base,top,part},geometry:{type:'Polygon',coordinates:[[at(a,l),at(b,l),at(b,r),at(a,r),at(a,l)]]}});
  };
- // Água: polígonos (com ilhas) e cursos d'água desenhados como linha.
- const water=query('water').flatMap(f=>{
-  const g=f.geometry as any,polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
-  return polys.map((poly:number[][][])=>poly.map(r=>boxed(r.map(toM))));
- });
- const streams=query('waterway').flatMap(f=>{
-  const g=f.geometry as any,lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
-  return lines.map((l:number[][])=>l.map(toM));
- });
- // Testa o centro e as bordas da copa, para ela não avançar sobre a água.
- const inWater=(x:number,y:number)=>[[0,0],[4,0],[-4,0],[0,4],[0,-4]].some(([ox,oy])=>water.some((rs:ReturnType<typeof boxed>[])=>rs.filter(r=>inside(x+ox,y+oy,r)).length%2===1))
-  ||streams.some((pts:XY[])=>pts.some((b,i)=>{
-   if(!i)return false;
-   const a=pts[i-1],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
-   return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<7;
-  }));
- const buildings=query('building').flatMap(f=>rings(f.geometry)).map(boxed);
- const roads=query('transportation').filter(f=>[...MAIN,'service'].includes(f.properties.class)).flatMap(f=>{
-  const g=f.geometry as any,lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
-  const half=f.properties.class==='service'?3:f.properties.class==='minor'?5:8;
-  return lines.map((l:number[][])=>({pts:l.map(toM),half,tree:f.properties.class!=='service'&&!f.properties.brunnel}));
- });
- const onRoad=(x:number,y:number)=>roads.some(r=>r.pts.some((b:XY,i:number)=>{
-  if(!i)return false;
-  const a=r.pts[i-1],dx=b[0]-a[0],dy=b[1]-a[1];
-  const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
-  return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<r.half+1;
- }));
- const features:any[]=[],used=new Set<string>();
- const circle=(x:number,y:number,radius:number,base:number,top:number,part:string)=>features.push({type:'Feature',properties:{base,top,part},geometry:{type:'Polygon',coordinates:[Array.from({length:11},(_,i)=>toLL(x+radius*Math.cos(i*Math.PI/5),y+radius*Math.sin(i*Math.PI/5)))]}});
- const tree=(x:number,y:number)=>{
-  const key=`${Math.round(x/7)},${Math.round(y/7)}`;
-  if(used.size>=900||Math.hypot(x,y)>450||used.has(key)||buildings.some(b=>inside(x,y,b))||onRoad(x,y)||inWater(x,y))return;
-  used.add(key);
-  circle(x,y,.35,0,3,'trunk');
-  // Discos empilhados formam uma copa arredondada.
-  ([[1.6,2.6,3.4],[2.4,3.4,4.4],[2.7,4.4,5.8],[2.3,5.8,6.8],[1.4,6.8,7.5]] as number[][]).forEach(([r,b,t],i)=>circle(x,y,r,b,t,i>2?'top':'leaf'));
- };
- roads.filter(r=>r.tree).forEach(r=>r.pts.slice(1).forEach((b:XY,i:number)=>{
-  const a=r.pts[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
-  for(let d=8;d<len;d+=16){
-   const x=a[0]+(b[0]-a[0])*d/len,y=a[1]+(b[1]-a[1])*d/len,nx=-(b[1]-a[1])/len,ny=(b[0]-a[0])/len,o=r.half+3;
-   tree(x+nx*o,y+ny*o);tree(x-nx*o,y-ny*o);
-  }
- }));
- query('landcover').filter(f=>['grass','wood'].includes(f.properties.class)).flatMap(f=>rings(f.geometry)).map(boxed).forEach(area=>{
-  for(let x=Math.ceil(Math.max(area.x0,-450)/14)*14;x<Math.min(area.x1,450);x+=14)
-   for(let y=Math.ceil(Math.max(area.y0,-450)/14)*14;y<Math.min(area.y1,450);y+=14){
-    const jx=x+Math.sin(x*12.9+y)*4,jy=y+Math.cos(y*7.3+x)*4;
-    if(inside(jx,jy,area))tree(jx,jy);
+ for(const road of roads){
+  const{pts,p}=road,bridge=p.brunnel==='bridge',highway=p.class==='motorway'||p.class==='trunk';
+  if(!bridge&&!highway)continue;
+  const width=p.ramp?8:highway?16:p.class==='primary'?14:p.class==='secondary'||p.class==='tertiary'?12:p.class==='minor'?8:5;
+  const level=bridge?6*Math.max(1,Number(p.layer)||1):.4;
+  const feet=bridge?pts.filter(q=>ground.has(node(q))):[];
+  let walked=0;
+  for(let i=1;i<pts.length;i++){
+   const a=pts[i-1],b=pts[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(len/6);
+   for(let k=0;k<n&&features.length<12000;k++){
+    const lerp=(t:number):XY=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    const from=lerp(k/n),to=lerp((k+1)/n),mid=lerp((k+.5)/n);
+    walked+=len/n;
+    // Os blocos do mapa se sobrepõem; cada trecho é desenhado uma vez só.
+    const key=`${node(mid)},${bridge}`;
+    if(Math.hypot(...mid)>1200||done.has(key))continue;
+    done.add(key);
+    const climb=feet.length?Math.min(1,Math.min(...feet.map(q=>Math.hypot(q[0]-mid[0],q[1]-mid[1])))/60):1;
+    const h=Math.max(.4,level*climb);
+    slab(from,to,0,width,Math.max(0,h-1.2),h,'deck');
+    for(const side of[-1,1]){
+     const edge=side*(width/2-.3),x=mid[0]-(to[1]-from[1])/(len/n)*edge,y=mid[1]+(to[0]-from[0])/(len/n)*edge;
+     // Sem mureta onde outra via ao nível do chão entra na rodovia.
+     const junction=!bridge&&roads.some(o=>o!==road&&o.p.brunnel!=='bridge'&&o.pts.some((v,j)=>{
+      if(!j)return false;
+      const u=o.pts[j-1],dx=v[0]-u[0],dy=v[1]-u[1],t=Math.max(0,Math.min(1,((x-u[0])*dx+(y-u[1])*dy)/(dx*dx+dy*dy||1)));
+      return Math.hypot(x-u[0]-t*dx,y-u[1]-t*dy)<3;
+     }));
+     if(!junction)slab(from,to,edge,.6,h,h+1.1,'rail');
+    }
+    if(walked%12<6)slab(from,to,0,.3,h,h+.08,'mark');
+    if(bridge&&h>3&&walked%30<len/n)slab(mid,lerp((k+.5)/n+1.8/len),0,Math.min(width*.5,5),0,h-1.2,'pillar');
    }
- });
+  }
+ }
  source.setData({type:'FeatureCollection',features});
 }
 
@@ -233,21 +197,20 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
  if(!offline)fallbackTimer=setTimeout(activateFallback,10000);
  map.on('style.load',()=>{
   if(fallbackUsed||offline)return;
-  try{addWaves(map);applyStreetStyle(map,(document.documentElement.dataset.theme??(dark?'dark':'light'))==='dark')}catch(error){console.warn('[Travel map] 3D style unavailable',error)}
+  try{applyStreetStyle(map,(document.documentElement.dataset.theme??(dark?'dark':'light'))==='dark')}catch(error){console.warn('[Travel map] 3D style unavailable',error)}
  });
  map.on('load',()=>{map.resize();if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=undefined}});
- // Replanta as árvores só quando a área visível muda.
- let planted='';
- map.on('style.load',()=>{planted=''});
+ // Refaz o 3D das vias só quando a área visível muda.
+ let built='';
+ map.on('style.load',()=>{built=''});
  map.on('idle',()=>{
-  const c=map.getCenter(),key=`${c.lng.toFixed(3)},${c.lat.toFixed(3)},${map.getZoom()>=15.5}`;
-  if(key!==planted&&map.getSource('st-trees')){planted=key;plantTrees(map)}
+  const c=map.getCenter(),key=`${c.lng.toFixed(3)},${c.lat.toFixed(3)},${map.getZoom()>=14}`;
+  if(key!==built&&map.getSource('st-3d')){built=key;buildRoads3D(map)}
  });
- const stopWaves=animateWaves(map);
  map.on('error',event=>console.warn('[Travel map]',event.error||event));
  const resizeObserver=new ResizeObserver(()=>map.resize());
  resizeObserver.observe(container);
- map.once('remove',()=>{resizeObserver.disconnect();stopWaves()});
+ map.once('remove',()=>{resizeObserver.disconnect()});
  return map;
 }
 export function setMapMode(map:MapLibreMap,offline:boolean){map.setStyle(offline?config.map.offlineStyle:config.map.onlineStyle)}
