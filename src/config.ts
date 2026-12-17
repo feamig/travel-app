@@ -4,8 +4,8 @@ export const config={
  map:{
   // OpenFreeMap public vector styles: free, no API key or account required.
   onlineStyle:'https://tiles.openfreemap.org/styles/liberty',
-  lightStyle:'https://tiles.openfreemap.org/styles/positron',
-  darkStyle:'https://tiles.openfreemap.org/styles/dark',
+  lightStyle:'/styles/style-light.json',
+  darkStyle:'/styles/style-dark.json',
   offlineStyle:'/styles/style-offline.json',
   // Last-resort online fallback only. Do not use this endpoint for offline downloads.
   fallbackRasterTiles:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
