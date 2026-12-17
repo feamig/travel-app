@@ -207,3 +207,25 @@
 .travel-agent-footnote{margin:11px 0 0;padding-top:9px;border-top:1px solid var(--line);font-size:8px;line-height:1.5;color:var(--muted)}
 .spin{animation:travel-spin 1s linear infinite}@keyframes travel-spin{to{transform:rotate(360deg)}}
 @media(max-width:767px){.bottom-sheet .travel-agent{margin:12px 0}.bottom-sheet .deal-card{gap:6px}.bottom-sheet .deal-buy strong{font-size:12px}}
+
+/* Independent Travels price comparison modules */
+.travel-comparison{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.travel-comparison-intro{padding:4px 2px 2px}
+.travel-comparison-intro>span{font-size:8px;font-weight:850;letter-spacing:.15em;color:var(--blue)}
+.travel-comparison-intro h3{margin:5px 0 4px;font-size:16px;letter-spacing:-.45px}
+.travel-comparison-intro p{margin:0;color:var(--muted);font-size:9px;line-height:1.5}
+.travel-comparison .travel-agent{margin:0}
+.travel-comparison .travel-agent-heading b{display:flex;align-items:center;gap:7px;font-size:13px}
+.travel-comparison .travel-agent-heading b svg{color:var(--blue)}
+.travel-comparison .travel-results-top{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.travel-comparison .travel-results-top small{display:flex;align-items:center;gap:4px}
+.travel-comparison .hotel-search-fields{grid-template-columns:1fr 1fr}
+.travel-comparison .hotel-destination{grid-column:1/-1}
+.travel-comparison-disclaimer{margin:0 2px 10px;color:var(--muted);font-size:8px;line-height:1.5}
+@media(max-width:767px){
+ .bottom-sheet .travel-comparison{gap:9px}
+ .bottom-sheet .travel-comparison-intro h3{font-size:15px}
+ .bottom-sheet .travel-comparison .travel-agent{padding:12px}
+ .bottom-sheet .travel-comparison .deal-card{align-items:flex-start}
+ .bottom-sheet .travel-comparison .hotel-deal>img{width:44px;height:44px;flex-basis:44px}
+}
