@@ -1,1 +1,1 @@
-export {TopNav as ActionCluster} from './TopNav';
+import{Bell,MessageCircle,Plus}from'lucide-react';export function ActionCluster({onAdd}:{onAdd:()=>void}){return <div className="action-cluster glass"><button className="round-action add" aria-label="Add" onClick={onAdd}><Plus/></button><button className="round-action" aria-label="Notifications"><Bell/><i/></button><button className="round-action" aria-label="Messages"><MessageCircle/><i/></button><button className="avatar" aria-label="Profile">A</button></div>}
