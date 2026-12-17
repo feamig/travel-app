@@ -121,3 +121,31 @@
 .price-disclaimer{display:flex;align-items:flex-start;gap:7px;margin-top:11px;padding-top:10px;border-top:1px solid var(--line);font-size:9px;line-height:1.5;color:var(--muted)}
 .price-disclaimer svg{flex:0 0 14px;color:var(--blue)}
 @media(max-width:767px){.bottom-sheet .wonder-banner{height:170px}.bottom-sheet .travel-provider{padding:9px}.bottom-sheet .place-photo{flex-basis:54px;width:54px;height:46px}}
+
+
+/* Ticket price card and refined iOS-like navigation actions */
+.wonder-toolbar .destination-back{display:inline-flex;align-items:center;gap:2px;color:var(--blue);font-size:12px;font-weight:600;letter-spacing:-.15px}
+.wonder-toolbar .destination-back svg{margin-left:-4px;stroke-width:2.1}
+.navigate-button{min-width:76px;min-height:38px;padding:0 15px;gap:7px;border:1px solid color-mix(in srgb,#fff 18%,transparent);border-radius:999px;background:var(--blue);box-shadow:0 3px 10px #1769d522,inset 0 1px 0 #ffffff35;font-size:12px;font-weight:700;letter-spacing:-.1px;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+.navigate-button svg{fill:currentColor;stroke-width:1.7}
+.navigate-button:hover{filter:brightness(1.06);box-shadow:0 5px 15px #1769d533,inset 0 1px 0 #ffffff35}
+.navigate-button:active{transform:scale(.96)}
+.navigate-button.active{background:#e45757}
+.ticket-price-card{display:flex;flex-direction:column;gap:12px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.ticket-price-copy>small,.ticket-price-copy>strong,.ticket-price-copy>span{display:block}
+.ticket-price-copy>small{font-size:8px;font-weight:800;letter-spacing:.12em;color:var(--muted)}
+.ticket-price-copy>strong{margin:3px 0 4px;font-size:27px;line-height:1.1;letter-spacing:-1px;color:var(--ink)}
+.ticket-price-copy>span{font-size:9px;line-height:1.5;color:var(--muted)}
+.ticket-buy-button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:9px 12px;border-radius:11px;background:var(--blue);color:#fff;text-decoration:none;font-size:10px;font-weight:750}
+.ticket-buy-button:hover{filter:brightness(1.07)}
+.ticket-provider{display:flex;flex-direction:column;gap:3px;padding:9px 2px 11px;border-bottom:1px solid var(--line)}
+.ticket-provider span{font-size:8px;color:var(--muted)}
+.ticket-provider b{font-size:10px;font-weight:650}
+.flight-search-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:11px}
+.flight-search-row>div{display:flex;align-items:center;gap:8px;min-width:0}
+.flight-search-row>div>svg{flex:0 0 auto;color:var(--blue)}
+.flight-search-row span b,.flight-search-row span small{display:block}
+.flight-search-row span b{font-size:9px}
+.flight-search-row span small{margin-top:3px;font-size:8px;color:var(--muted)}
+.flight-search-row>a{display:flex;align-items:center;gap:4px;padding:8px 9px;border-radius:9px;background:var(--soft);color:var(--blue);font-size:9px;font-weight:750;text-decoration:none;white-space:nowrap}
+@media(max-width:767px){.bottom-sheet .ticket-price-copy>strong{font-size:25px}.bottom-sheet .navigate-button{min-height:36px}}
