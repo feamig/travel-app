@@ -1,26 +1,10 @@
-import{useState}from'react';
-import{Capacitor}from'@capacitor/core';
-import{Geolocation}from'@capacitor/geolocation';
+import{useEffect,useRef,useState}from'react';import{Capacitor}from'@capacitor/core';import{Geolocation}from'@capacitor/geolocation';
 export function useUserLocation(){
- const[position,setPosition]=useState<[number,number]|null>(null);
- const[error,setError]=useState<string|null>(null);
- const[loading,setLoading]=useState(false);
- const locate=async()=>{
-  setLoading(true);setError(null);
-  try{
-   if(Capacitor.isNativePlatform()){
-    await Geolocation.requestPermissions();
-    // Capacitor 7 retorna estados de permissão que não incluem 'denied' aqui.
-    // getCurrentPosition abaixo rejeita a chamada quando a permissão não foi concedida.
-    const result=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:15000});
-    setPosition([result.coords.longitude,result.coords.latitude]);
-   }else{
-    if(!navigator.geolocation)throw new Error('GPS não disponível neste navegador');
-    const result=await new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:10000}));
-    setPosition([result.coords.longitude,result.coords.latitude]);
-   }
-  }catch(e){setError(e instanceof Error?e.message:'Não foi possível obter a localização')}
-  finally{setLoading(false)}
- };
- return{position,error,loading,locate};
+ const[position,setPosition]=useState<[number,number]|null>(null);const[error,setError]=useState<string|null>(null);const[loading,setLoading]=useState(false);const watchId=useRef<string|null>(null);const browserWatch=useRef<number|null>(null);
+ const accept=(coords:GeolocationCoordinates)=>setPosition([coords.longitude,coords.latitude]);
+ const locate=async()=>{setLoading(true);setError(null);try{if(Capacitor.isNativePlatform()){await Geolocation.requestPermissions();const result=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:15000});accept(result.coords)}else{if(!navigator.geolocation)throw new Error('GPS não disponível neste navegador');const result=await new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:10000}));accept(result.coords)}}catch(e){setError(e instanceof Error?e.message:'Não foi possível obter a localização')}finally{setLoading(false)}};
+ const stopTracking=async()=>{if(watchId.current){await Geolocation.clearWatch({id:watchId.current});watchId.current=null}if(browserWatch.current!==null&&navigator.geolocation){navigator.geolocation.clearWatch(browserWatch.current);browserWatch.current=null}};
+ const startTracking=async()=>{setError(null);try{await stopTracking();if(Capacitor.isNativePlatform()){await Geolocation.requestPermissions();watchId.current=await Geolocation.watchPosition({enableHighAccuracy:true,timeout:20000,maximumAge:2000},(result,err)=>{if(result)accept(result.coords);if(err)setError(err.message)})}else{if(!navigator.geolocation)throw new Error('GPS não disponível neste navegador');browserWatch.current=navigator.geolocation.watchPosition(result=>accept(result.coords),err=>setError(err.message),{enableHighAccuracy:true,maximumAge:1500,timeout:20000})}}catch(e){setError(e instanceof Error?e.message:'Não foi possível iniciar o GPS em tempo real')}};
+ useEffect(()=>()=>{void stopTracking()},[]);
+ return{position,error,loading,locate,startTracking,stopTracking};
 }
