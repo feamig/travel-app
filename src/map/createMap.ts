@@ -44,8 +44,8 @@ function add3DBuildings(map:MapLibreMap){
    'fill-extrusion-height':[
     'interpolate',['linear'],['zoom'],
     11.5,0,
-    12.5,['max',4,['coalesce',['get','render_height'],['get','height'],6.5]],
-    15,['max',5,['coalesce',['get','render_height'],['get','height'],7]]
+    12.5,['max',['match',['get','class'],'house',3.8,'residential',4.5,5],['coalesce',['get','render_height'],['get','height'],['match',['get','class'],'house',4.5,'residential',5.5,7]]],
+    15,['max',['match',['get','class'],'house',4.2,'residential',5,5.5],['coalesce',['get','render_height'],['get','height'],['match',['get','class'],'house',5,'residential',6,8]]]
    ],
    'fill-extrusion-base':['coalesce',['get','render_min_height'],0],
    'fill-extrusion-opacity':0.98,
@@ -58,9 +58,10 @@ function add3DGreenAreas(map:MapLibreMap){
  const style=map.getStyle();
  if(!style.sources?.openmaptiles)return;
  const hasLayer=(sourceLayer:string)=>style.layers?.some(layer=>(layer as { 'source-layer'?:string })['source-layer']===sourceLayer);
+ const firstRoad=style.layers?.find(layer=>layer.id==='road-casing')?.id;
  const firstSymbol=style.layers?.find(layer=>layer.type==='symbol')?.id;
- // Lift mapped woodland/grass polygons slightly above the ground. These are real
- // landcover polygons, not fabricated individual tree locations.
+ const insertBefore=firstRoad||firstSymbol;
+ // Keep raised vegetation below the road casing/road surface so roads remain crisp and visible.
  if(hasLayer('landcover')&&!map.getLayer('travel-3d-green-landcover')){
   map.addLayer({
    id:'travel-3d-green-landcover',type:'fill-extrusion',source:'openmaptiles','source-layer':'landcover',
@@ -68,10 +69,10 @@ function add3DGreenAreas(map:MapLibreMap){
    filter:['in',['get','class'],['literal',['wood','scrub','grass']]],
    paint:{
     'fill-extrusion-color':['match',['get','class'],'wood','#477D58','scrub','#679568','grass','#82A879','#6E9A70'],
-    'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.35,15,1.8],
+    'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.12,15,0.45],
     'fill-extrusion-base':0,'fill-extrusion-opacity':0.88,'fill-extrusion-vertical-gradient':true
    }
-  },firstSymbol);
+  },insertBefore);
  }
  if(hasLayer('landuse')&&!map.getLayer('travel-3d-green-parks')){
   map.addLayer({
@@ -80,11 +81,42 @@ function add3DGreenAreas(map:MapLibreMap){
    filter:['in',['get','class'],['literal',['park','grass','cemetery']]],
    paint:{
     'fill-extrusion-color':['match',['get','class'],'park','#65966D','grass','#82A879','cemetery','#789B78','#719875'],
-    'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.25,15,1.2],
+    'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.1,15,0.35],
     'fill-extrusion-base':0,'fill-extrusion-opacity':0.82,'fill-extrusion-vertical-gradient':true
    }
-  },firstSymbol);
+  },insertBefore);
  }
+ if(hasLayer('park')&&!map.getLayer('travel-3d-park-areas')){
+  map.addLayer({
+   id:'travel-3d-park-areas',type:'fill-extrusion',source:'openmaptiles','source-layer':'park',minzoom:11.5,
+   paint:{'fill-extrusion-color':'#6F9D70','fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.08,16,0.32],'fill-extrusion-base':0,'fill-extrusion-opacity':0.9,'fill-extrusion-vertical-gradient':true}
+  },insertBefore);
+ }
+}
+
+function mixColor(a:string,b:string,t:number){
+ const channel=(hex:string,index:number)=>parseInt(hex.slice(index,index+2),16);
+ const values=[1,3,5].map(index=>Math.round(channel(a,index)+(channel(b,index)-channel(a,index))*t));
+ return '#'+values.map(value=>value.toString(16).padStart(2,'0')).join('');
+}
+
+function animateWater(map:MapLibreMap){
+ if(typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return()=>{};
+ let frame=0,lastUpdate=0;
+ const tick=(now:number)=>{
+  if(now-lastUpdate>180){
+   const dark=darkMapColor(map)==='#687582';
+   const phase=(Math.sin(now/26000)+1)/2;
+   const fill=mixColor(dark?'#173F59':'#A9D7EE',dark?'#1B4961':'#B5DDF0',phase*0.32);
+   const line=mixColor(dark?'#246184':'#91CBE8',dark?'#2A6A8A':'#9BD3EC',phase*0.28);
+   if(map.getLayer('water'))map.setPaintProperty('water','fill-color',fill);
+   if(map.getLayer('waterway'))map.setPaintProperty('waterway','line-color',line);
+   lastUpdate=now;
+  }
+  frame=requestAnimationFrame(tick);
+ };
+ frame=requestAnimationFrame(tick);
+ return()=>cancelAnimationFrame(frame);
 }
 
 function darkMapColor(map:MapLibreMap){
@@ -115,6 +147,7 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
  map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'© OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap'}),'bottom-right');
  let fallbackTimer:ReturnType<typeof setTimeout>|undefined;
  let fallbackUsed=false;
+ const stopWaterAnimation=animateWater(map);
  const activateFallback=()=>{
   if(fallbackUsed||offline)return;
   fallbackUsed=true;
@@ -131,7 +164,7 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
  map.on('error',event=>console.warn('[Travel map]',event.error||event));
  const resizeObserver=new ResizeObserver(()=>map.resize());
  resizeObserver.observe(container);
- map.once('remove',()=>resizeObserver.disconnect());
+ map.once('remove',()=>{resizeObserver.disconnect();stopWaterAnimation()});
  return map;
 }
 export function setMapMode(map:MapLibreMap,offline:boolean){map.setStyle(offline?config.map.offlineStyle:config.map.onlineStyle)}
