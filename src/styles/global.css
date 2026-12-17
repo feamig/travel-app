@@ -23,3 +23,71 @@
 /* Hide the sidebar scrollbar while preserving touch/trackpad scrolling. */
 .side-panel,.destination-panel{scrollbar-width:none;-ms-overflow-style:none}
 .side-panel::-webkit-scrollbar,.destination-panel::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* Seven Wonders discovery and destination details */
+.wonder-list-heading{align-items:center;margin-top:22px;margin-bottom:7px}
+.wonder-count{font-size:9px;font-weight:750;letter-spacing:.08em;color:var(--muted);padding:7px 9px;border:1px solid var(--line);border-radius:999px}
+.wonder-intro{margin:0 2px 12px;color:var(--muted);font-size:11px;line-height:1.5}
+.place-row{padding:12px 4px;gap:12px}
+.place-icon{width:44px;height:44px;border-radius:13px}
+.place-copy b{font-size:12px}
+.wonder-detail{width:100%;min-width:0}
+.wonder-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.wonder-toolbar .destination-back{margin:0;padding:8px 0;white-space:nowrap}
+.navigate-button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:70px;padding:9px 14px;border-radius:999px;background:var(--blue);color:#fff;font-size:12px;font-weight:750;box-shadow:0 5px 16px #2678ff30}
+.navigate-button span{font-size:14px}
+.navigate-button.active{background:#e45757}
+.wonder-banner{position:relative;width:100%;height:164px;overflow:hidden;border-radius:17px;background:#263747}
+.wonder-banner img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 48%}
+.wonder-banner-shade{position:absolute;inset:0;background:linear-gradient(90deg,#07111dcc 0%,#07111d66 55%,#07111d08 100%),linear-gradient(0deg,#07111d66,transparent 65%)}
+.wonder-banner-copy{position:absolute;left:15px;right:12px;bottom:13px;color:#fff}
+.wonder-banner-copy span{font-size:8px;font-weight:800;letter-spacing:.14em;color:#d7e6ff}
+.wonder-banner-copy h2{margin:5px 0 3px;font-size:22px;line-height:1.1;letter-spacing:-.5px}
+.wonder-banner-copy small{font-size:10px;color:#f2f5f8}
+.wonder-body{padding:13px 1px 18px}
+.wonder-description{margin:0 0 13px;font-size:11px;line-height:1.6;color:var(--ink)}
+.wonder-fact{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}
+.fact-icon{flex:0 0 25px;width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:var(--soft);color:var(--blue);font-size:15px}
+.wonder-fact b{display:block;font-size:11px}
+.wonder-fact p{margin:4px 0 0;font-size:10px;line-height:1.55;color:var(--muted)}
+.travel-tip{padding-bottom:13px}
+.live-route{margin:7px 0 15px;padding:13px;border:1px solid var(--line);border-radius:15px;background:var(--soft)}
+.route-heading{display:flex;align-items:center;gap:7px;font-size:8px;letter-spacing:.12em;color:var(--muted)}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#9ba7b5}
+.live-route.navigating .live-dot{background:#20b879;box-shadow:0 0 0 4px #20b87920}
+.live-stats{display:flex;align-items:baseline;gap:12px;margin-top:7px}
+.live-stats strong{font-size:23px;letter-spacing:-.6px}
+.live-stats span{font-size:12px;color:var(--muted)}
+.live-route>p{margin:8px 0 0;font-size:10px;line-height:1.5;color:var(--muted)}
+.live-route .route-instruction{padding-top:8px;border-top:1px solid var(--line);font-size:11px;color:var(--ink);font-weight:650}
+.gps-live-note{display:block;margin-top:7px;color:#20a875;font-size:9px}
+.travel-offer{padding:13px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.offer-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:12px}
+.offer-heading span{font-size:9px;font-weight:800;letter-spacing:.1em}
+.offer-heading small{font-size:8px;color:var(--muted)}
+.provider-row{display:flex;align-items:center;gap:9px;min-width:0}
+.provider-row>img{width:34px;height:34px;object-fit:contain;border-radius:9px;background:#fff;padding:4px;border:1px solid var(--line)}
+.provider-name{flex:1;min-width:0}
+.provider-name b,.provider-name small,.provider-price small{display:block}
+.provider-name b{font-size:10px;line-height:1.3}
+.provider-name small{margin-top:3px;font-size:8px;color:var(--muted)}
+.provider-price{text-align:right;white-space:nowrap}
+.provider-price strong{display:block;font-size:18px;letter-spacing:-.5px}
+.provider-price small{font-size:8px;color:var(--muted)}
+.price-note{margin:10px 0 11px;font-size:9px;line-height:1.55;color:var(--muted)}
+.provider-link{display:flex;align-items:center;justify-content:space-between;padding:10px 11px;border-radius:10px;background:var(--soft);color:var(--blue);font-size:10px;font-weight:750;text-decoration:none}
+.provider-link:hover{background:var(--blue);color:#fff}
+.photo-credit{margin:10px 2px 0;font-size:8px;line-height:1.4;color:var(--muted)}
+@media(max-width:767px){
+ .bottom-sheet .sheet-content{height:calc(100% - 27px);overflow:auto;padding-bottom:10px;scrollbar-width:none}
+ .bottom-sheet .sheet-content::-webkit-scrollbar{display:none}
+ .bottom-sheet .wonder-detail{padding-bottom:12px}
+ .bottom-sheet .wonder-banner{height:155px}
+ .bottom-sheet .wonder-banner-copy h2{font-size:20px}
+ .bottom-sheet .wonder-body{padding-top:11px}
+ .bottom-sheet .wonder-toolbar{margin-bottom:10px}
+ .bottom-sheet .provider-row{gap:7px}
+ .bottom-sheet .provider-price strong{font-size:16px}
+ .bottom-sheet.middle{height:min(72vh,650px)}
+ .bottom-sheet.open{height:min(88vh,820px)}
+}
