@@ -30,13 +30,13 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
   style:offline?config.map.offlineStyle:cartoStyle,
   center:config.map.initialCenter,
   zoom:config.map.initialZoom,
-  attributionControl:false,
+  attributionControl:false,\n  minZoom:2,\n  maxZoom:20,
   maxPitch:65,
   renderWorldCopies:true,
   trackResize:true
  });
  map.addControl(new maplibregl.NavigationControl({showCompass:true,showZoom:false,visualizePitch:true}),'top-right');
- map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'© OpenStreetMap contributors · © CARTO'}),'bottom-right');
+ map.addControl(new maplibregl.AttributionControl({compact:false,customAttribution:'© OpenStreetMap contributors · © CARTO'}),'bottom-left');
 
  let fallbackTimer:ReturnType<typeof setTimeout>|undefined;
  let fallbackUsed=false;
