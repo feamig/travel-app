@@ -104,7 +104,7 @@ function animateWater(map:MapLibreMap){
  if(typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return()=>{};
  let frame=0,lastUpdate=0;
  const tick=(now:number)=>{
-  if(now-lastUpdate>180){
+  if(now-lastUpdate>700){
    const dark=darkMapColor(map)==='#687582';
    const phase=(Math.sin(now/26000)+1)/2;
    const fill=mixColor(dark?'#173F59':'#A9D7EE',dark?'#1B4961':'#B5DDF0',phase*0.32);
