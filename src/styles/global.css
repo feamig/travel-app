@@ -149,3 +149,21 @@
 .flight-search-row span small{margin-top:3px;font-size:8px;color:var(--muted)}
 .flight-search-row>a{display:flex;align-items:center;gap:4px;padding:8px 9px;border-radius:9px;background:var(--soft);color:var(--blue);font-size:9px;font-weight:750;text-decoration:none;white-space:nowrap}
 @media(max-width:767px){.bottom-sheet .ticket-price-copy>strong{font-size:25px}.bottom-sheet .navigate-button{min-height:36px}}
+
+
+/* Full-bleed destination cards with iOS disclosure chevron */
+.place-list{gap:10px}
+.place-row{position:relative;isolation:isolate;display:flex;align-items:flex-end;min-height:104px;width:100%;padding:14px 48px 14px 14px;overflow:hidden;border:1px solid #ffffff26;border-radius:16px;background:#243746;text-align:left;box-shadow:0 3px 12px #0b1b2b18;transition:transform .18s ease,border-color .18s ease}
+.place-row:hover{transform:translateY(-1px);border-color:#ffffff65}
+.place-row:active{transform:scale(.985)}
+.place-row-image,.place-row-shade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.place-row-image{z-index:-2;object-fit:cover;object-position:center 48%;transition:transform .35s ease}
+.place-row:hover .place-row-image{transform:scale(1.035)}
+.place-row-shade{z-index:-1;background:linear-gradient(90deg,#07111dcc 0%,#07111d75 58%,#07111d30 100%),linear-gradient(0deg,#07111d45,transparent 70%)}
+.place-row .place-copy{position:relative;z-index:1;flex:1;min-width:0;color:#fff}
+.place-row .place-copy b{display:block;font-size:13px;font-weight:750;letter-spacing:-.2px;text-shadow:0 1px 5px #0005}
+.place-row .place-copy small{display:block;margin-top:4px;color:#f1f5f9e8;font-size:10px;text-shadow:0 1px 4px #0008}
+.place-row-chevron{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffffff27;color:#fff;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.place-row-chevron svg{stroke-width:2.1}
+.place-row .place-photo,.place-row>svg{display:none}
+@media(max-width:767px){.bottom-sheet .place-list{gap:9px}.bottom-sheet .place-row{min-height:96px;border-radius:15px}}
