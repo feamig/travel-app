@@ -20,10 +20,7 @@ const night:typeof light={land:'#23262B',green:'#26402F',water:'#1D3B55',asphalt
 const MAIN=['motorway','trunk','primary','secondary','tertiary','minor'];
 const inClass=(list:string[]):any=>['match',['get','class'],list,true,false];
 // Largura em pixels que cresce como uma rua real (dobra a cada nível de zoom).
-const roadWidth=(extra=0):any=>{
- const at=(f:number):any=>['+',['*',f,['match',['get','class'],['motorway','trunk'],60,'primary',52,['secondary','tertiary'],44,'minor',30,14]],extra*f];
- return['interpolate',['exponential',2],['zoom'],12,at(1/32),18,at(1),20,at(4)];
-};
+const roadWidth=(factor=1):any=>['interpolate',['exponential',2],['zoom'],10,['*',factor,['match',['get','class'],['motorway','trunk'],2.8,'primary',2.4,['secondary','tertiary'],1.9,'minor',1.45,1]],16,['*',factor,['match',['get','class'],['motorway','trunk'],7.5,'primary',6.5,['secondary','tertiary'],5.2,'minor',3.8,2.4]],20,['*',factor,['match',['get','class'],['motorway','trunk'],13,'primary',11,['secondary','tertiary'],8.5,'minor',6,3.8]]];
 
 // Ícones desenhados em canvas: pinos redondos, setas de mão única.
 const PINS:Record<string,[string,string]>={
@@ -65,14 +62,17 @@ function applyStreetStyle(map:MapLibreMap,dark:boolean){
  const add=(layer:any)=>{if(!map.getLayer(layer.id))map.addLayer({source:'openmaptiles',...layer})};
  const line=(id:string,filter:any,paintProps:any,minzoom=12,cap='round')=>add({id,type:'line','source-layer':'transportation',minzoom,filter,layout:{'line-cap':cap,'line-join':'round'},paint:paintProps});
  const flat:any=['!=',['get','brunnel'],'bridge'];
+ const bridge:any=['==',['get','brunnel'],'bridge'];
  const roads:any=['all',inClass([...MAIN,'service']),flat];
- line('st-sidewalk',roads,{'line-color':p.side,'line-width':roadWidth(14)});
- line('st-road',roads,{'line-color':p.asphalt,'line-width':roadWidth()});
- // De longe, antes do 3D aparecer, as pontes continuam visíveis no plano.
- add({id:'st-bridge-far',type:'line','source-layer':'transportation',filter:['all',inClass([...MAIN,'service']),['==',['get','brunnel'],'bridge']],paint:{'line-color':p.asphalt,'line-width':roadWidth()}});
- line('st-cycle',['==',['get','subclass'],'cycleway'],{'line-color':p.cycle,'line-width':['interpolate',['exponential',2],['zoom'],14,1,18,9]},14);
- line('st-edge',['all',inClass(MAIN),flat],{'line-color':p.mark,'line-gap-width':['interpolate',['exponential',2],['zoom'],15,2,18,20,20,80],'line-width':1,'line-dasharray':[6,5],'line-opacity':.7},16,'butt');
- line('st-lane',['all',inClass(MAIN),flat],{'line-color':p.mark,'line-width':1.5,'line-dasharray':[10,8]},15,'butt');
+ const bridgeRoads:any=['all',inClass([...MAIN,'service']),bridge];
+ // Vias planas com contorno contrastante: hierarquia clara sem efeito de extrusão.
+ line('st-road-casing',roads,{'line-color':dark?'#17232D':'#777F83','line-width':roadWidth(1.85),'line-opacity':.9},10);
+ line('st-road-surface',roads,{'line-color':['match',['get','class'],['motorway','trunk'],dark?'#D6A36E':'#E7A85E','primary',dark?'#B7C3CD':'#F2C77F',['secondary','tertiary'],dark?'#9CAAB8':'#FFF0CC','minor',dark?'#8997A4':'#FFFDF7',dark?'#788794':'#F8F7F1'],'line-width':roadWidth(1)},10);
+ line('st-bridge-casing',bridgeRoads,{'line-color':dark?'#17232D':'#777F83','line-width':roadWidth(1.85)},10);
+ line('st-bridge-surface',bridgeRoads,{'line-color':dark?'#B7C3CD':'#F2C77F','line-width':roadWidth(1)},10);
+ line('st-cycle',['==',['get','subclass'],'cycleway'],{'line-color':p.cycle,'line-width':['interpolate',['linear'],['zoom'],12,1,18,3.5]},12);
+ line('st-edge',['all',inClass(MAIN),flat],{'line-color':dark?'#F1D7A7':'#D7A45F','line-width':['interpolate',['linear'],['zoom'],14,.6,18,1.5],'line-dasharray':[2,2],'line-opacity':.9},15,'butt');
+ line('st-lane',['all',inClass(['motorway','trunk','primary']),flat],{'line-color':dark?'#F5E6C9':'#FFFFFF','line-width':['interpolate',['linear'],['zoom'],15,.5,19,1.15],'line-dasharray':[3,3],'line-opacity':.72},15,'butt');
  line('st-rail',inClass(['rail','transit']),{'line-color':'#B5B8B8','line-width':['interpolate',['linear'],['zoom'],13,1,18,4]},13);
  add({id:'st-arrows',type:'symbol','source-layer':'transportation',minzoom:16,filter:['all',inClass(MAIN),flat,['match',['get','oneway'],[1,-1],true,false]],layout:{'symbol-placement':'line','symbol-spacing':140,'icon-image':'road-arrow','icon-rotate':['match',['get','oneway'],-1,180,0],'icon-rotation-alignment':'map','icon-pitch-alignment':'map'}});
  add({id:'st-street-names',type:'symbol','source-layer':'transportation_name',minzoom:14,layout:{'symbol-placement':'line','text-field':['coalesce',['get','name:pt'],['get','name']],'text-font':['Noto Sans Bold'],'text-transform':'uppercase','text-size':['interpolate',['linear'],['zoom'],14,10,19,18],'text-pitch-alignment':'map','text-letter-spacing':.04},paint:{'text-color':'#fff','text-halo-color':'#6A6F72','text-halo-width':1.4}});
