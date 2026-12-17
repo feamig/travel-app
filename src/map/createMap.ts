@@ -97,9 +97,9 @@ function applyStreetStyle(map:MapLibreMap,dark:boolean){
 
 export const satelliteStyle={version:8 as const,sources:{satellite:{type:'raster' as const,tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'}},layers:[{id:'satellite-imagery',type:'raster' as const,source:'satellite'}]};
 
-export function createMap(container:HTMLDivElement,dark:boolean,offline=false):MapLibreMap{
+export function createMap(container:HTMLDivElement):MapLibreMap{
  registerPmtiles();
- const style=offline?config.map.offlineStyle:(dark?config.map.darkStyle:config.map.lightStyle);
+ const style=satelliteStyle;
  const map=new maplibregl.Map({
   container,
   style,
@@ -121,7 +121,7 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
  let fallbackTimer:ReturnType<typeof setTimeout>|undefined;
  let fallbackUsed=false;
  const activateFallback=()=>{
-  if(fallbackUsed||offline)return;
+  if(fallbackUsed)return;
   fallbackUsed=true;
   if(fallbackTimer)clearTimeout(fallbackTimer);
   console.warn('[Travel map] Vector tiles unavailable; activating OpenStreetMap fallback.');
@@ -129,7 +129,7 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
  };
  if(!offline)fallbackTimer=setTimeout(activateFallback,10000);
  map.on('style.load',()=>{
-  if(fallbackUsed||offline)return;
+  if(fallbackUsed)return;
   try{applyStreetStyle(map,(document.documentElement.dataset.theme??(dark?'dark':'light'))==='dark')}catch(error){console.warn('[Travel map] 3D style unavailable',error)}
  });
  map.on('load',()=>{map.resize();if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=undefined}});
