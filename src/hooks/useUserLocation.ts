@@ -9,7 +9,7 @@ export function useUserLocation(){
   setLoading(true);setError(null);
   try{
    if(Capacitor.isNativePlatform()){
-    const permission=await Geolocation.requestPermissions();
+    await Geolocation.requestPermissions();
     // Capacitor 7 retorna estados de permissão que não incluem 'denied' aqui.
     // getCurrentPosition abaixo rejeita a chamada quando a permissão não foi concedida.
     const result=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:15000});
