@@ -23,15 +23,41 @@ function add3DBuildings(map:MapLibreMap){
   type:'fill-extrusion',
   source:'openmaptiles',
   'source-layer':'building',
-  minzoom:14.5,
+  minzoom:14,
   filter:['!=',['get','hide_3d'],true],
   paint:{
-   'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],['get','height'],8],0,'#d7dce2',80,'#aeb9c7'],
-   'fill-extrusion-height':['interpolate',['linear'],['zoom'],14,0,15,['coalesce',['get','render_height'],['get','height'],8]],
+   // Residential houses stay warm and subtle; larger public/commercial buildings
+   // use cooler stone/concrete tones. Heights come from the real vector features.
+   'fill-extrusion-color':[
+    'match',['get','class'],
+    'house','#D8C8AE',
+    'residential','#D8C8AE',
+    'apartments','#C9C6BE',
+    'commercial','#BFC8D0',
+    'industrial','#AEB8C1',
+    'school','#D4C7A9',
+    'hospital','#D5C5C3',
+    'public','#C8C7C0',
+    darkMapColor(map),
+    '#D0CBC1'
+   ],
+   'fill-extrusion-height':[
+    'interpolate',['linear'],['zoom'],
+    13.5,0,
+    15,['max',4,['coalesce',['get','render_height'],['get','height'],6.5]]
+   ],
    'fill-extrusion-base':['coalesce',['get','render_min_height'],0],
-   'fill-extrusion-opacity':0.88
+   'fill-extrusion-opacity':0.98,
+   'fill-extrusion-vertical-gradient':true
   }
  },firstSymbol);
+}
+
+function darkMapColor(map:MapLibreMap){
+ const background=map.getLayer('background');
+ if(!background)return '#D0CBC1';
+ const color=map.getPaintProperty('background','background-color');
+ return color==='#171F2A'?'#687582':'#D0CBC1';
 }
 
 export function createMap(container:HTMLDivElement,dark:boolean,offline=false):MapLibreMap{
@@ -46,7 +72,7 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
   minZoom:2,
   maxZoom:20,
   maxPitch:70,
-  pitch:38,
+  pitch:48,
   pitchWithRotate:true,
   renderWorldCopies:true,
   trackResize:true
