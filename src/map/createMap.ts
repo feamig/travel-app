@@ -43,7 +43,7 @@ function add3DBuildings(map:MapLibreMap){
    ],
    'fill-extrusion-height':[
     'interpolate',['linear'],['zoom'],
-    11.5,0,
+    11.5,2.2,
     12.5,['max',['match',['get','class'],'house',3.8,'residential',4.5,5],['coalesce',['get','render_height'],['get','height'],['match',['get','class'],'house',4.5,'residential',5.5,7]]],
     15,['max',['match',['get','class'],'house',4.2,'residential',5,5.5],['coalesce',['get','render_height'],['get','height'],['match',['get','class'],'house',5,'residential',6,8]]]
    ],
@@ -69,7 +69,7 @@ function add3DGreenAreas(map:MapLibreMap){
    filter:['in',['get','class'],['literal',['wood','scrub','grass']]],
    paint:{
     'fill-extrusion-color':['match',['get','class'],'wood','#477D58','scrub','#679568','grass','#82A879','#6E9A70'],
-    'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.12,15,0.45],
+    'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.25,15,0.8],
     'fill-extrusion-base':0,'fill-extrusion-opacity':0.88,'fill-extrusion-vertical-gradient':true
    }
   },insertBefore);
@@ -81,7 +81,7 @@ function add3DGreenAreas(map:MapLibreMap){
    filter:['in',['get','class'],['literal',['park','grass','cemetery']]],
    paint:{
     'fill-extrusion-color':['match',['get','class'],'park','#65966D','grass','#82A879','cemetery','#789B78','#719875'],
-    'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.1,15,0.35],
+    'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.2,15,0.65],
     'fill-extrusion-base':0,'fill-extrusion-opacity':0.82,'fill-extrusion-vertical-gradient':true
    }
   },insertBefore);
@@ -89,7 +89,7 @@ function add3DGreenAreas(map:MapLibreMap){
  if(hasLayer('park')&&!map.getLayer('travel-3d-park-areas')){
   map.addLayer({
    id:'travel-3d-park-areas',type:'fill-extrusion',source:'openmaptiles','source-layer':'park',minzoom:11.5,
-   paint:{'fill-extrusion-color':'#6F9D70','fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.08,16,0.32],'fill-extrusion-base':0,'fill-extrusion-opacity':0.9,'fill-extrusion-vertical-gradient':true}
+   paint:{'fill-extrusion-color':'#6F9D70','fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.18,16,0.6],'fill-extrusion-base':0,'fill-extrusion-opacity':0.9,'fill-extrusion-vertical-gradient':true}
   },insertBefore);
  }
 }
