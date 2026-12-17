@@ -95,6 +95,36 @@ function applyStreetStyle(map:MapLibreMap,dark:boolean){
  map.setLight({anchor:'viewport',position:[1.3,210,35],intensity:dark?.2:.3,color:'#FFF6EA'});
 }
 
+/** Textura de ondas que se repete sem emendas; "phase" move as cristas. */
+function waveImage(phase:number){
+ const size=128,data=new Uint8Array(size*size*4);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const bend=y+5*Math.sin(x/64*Math.PI*2+phase);
+  const crest=Math.max(0,Math.sin(bend/32*Math.PI*2-phase))**8;
+  // Trechos mais fortes e mais fracos, para as ondas não parecerem listras.
+  const patch=.55+.45*Math.sin((x+y)/128*Math.PI*2+phase);
+  data.set([255,255,255,Math.round(crest*patch*150)],(y*size+x)*4);
+ }
+ return{width:size,height:size,data};
+}
+function addWaves(map:MapLibreMap){
+ if(!map.getSource('openmaptiles'))return;
+ if(!map.hasImage('water-waves'))map.addImage('water-waves',waveImage(0),{pixelRatio:1});
+ const layers=map.getStyle().layers,above=layers[layers.findIndex(l=>l.id==='water')+1]?.id;
+ if(!map.getLayer('st-water-waves'))map.addLayer({id:'st-water-waves',type:'fill',source:'openmaptiles','source-layer':'water',paint:{'fill-pattern':'water-waves'}},above);
+}
+function animateWaves(map:MapLibreMap){
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return()=>{};
+ let phase=0;
+ // Cerca de 10 quadros por segundo, um ciclo a cada 4 s: movimento moderado e leve.
+ const timer=window.setInterval(()=>{
+  if(document.hidden||!map.hasImage('water-waves'))return;
+  phase=(phase+Math.PI/20)%(Math.PI*2);
+  map.updateImage('water-waves',waveImage(phase));
+ },100);
+ return()=>window.clearInterval(timer);
+}
+
 type XY=[number,number];
 /** Planta árvores ao longo das ruas e dentro das áreas verdes visíveis. */
 function plantTrees(map:MapLibreMap){
@@ -115,6 +145,22 @@ function plantTrees(map:MapLibreMap){
   }
   return hit;
  };
+ // Água: polígonos (com ilhas) e cursos d'água desenhados como linha.
+ const water=query('water').flatMap(f=>{
+  const g=f.geometry as any,polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+  return polys.map((poly:number[][][])=>poly.map(r=>boxed(r.map(toM))));
+ });
+ const streams=query('waterway').flatMap(f=>{
+  const g=f.geometry as any,lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+  return lines.map((l:number[][])=>l.map(toM));
+ });
+ // Testa o centro e as bordas da copa, para ela não avançar sobre a água.
+ const inWater=(x:number,y:number)=>[[0,0],[4,0],[-4,0],[0,4],[0,-4]].some(([ox,oy])=>water.some((rs:ReturnType<typeof boxed>[])=>rs.filter(r=>inside(x+ox,y+oy,r)).length%2===1))
+  ||streams.some((pts:XY[])=>pts.some((b,i)=>{
+   if(!i)return false;
+   const a=pts[i-1],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
+   return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<7;
+  }));
  const buildings=query('building').flatMap(f=>rings(f.geometry)).map(boxed);
  const roads=query('transportation').filter(f=>[...MAIN,'service'].includes(f.properties.class)).flatMap(f=>{
   const g=f.geometry as any,lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
@@ -131,7 +177,7 @@ function plantTrees(map:MapLibreMap){
  const circle=(x:number,y:number,radius:number,base:number,top:number,part:string)=>features.push({type:'Feature',properties:{base,top,part},geometry:{type:'Polygon',coordinates:[Array.from({length:11},(_,i)=>toLL(x+radius*Math.cos(i*Math.PI/5),y+radius*Math.sin(i*Math.PI/5)))]}});
  const tree=(x:number,y:number)=>{
   const key=`${Math.round(x/7)},${Math.round(y/7)}`;
-  if(used.size>=900||Math.hypot(x,y)>450||used.has(key)||buildings.some(b=>inside(x,y,b))||onRoad(x,y))return;
+  if(used.size>=900||Math.hypot(x,y)>450||used.has(key)||buildings.some(b=>inside(x,y,b))||onRoad(x,y)||inWater(x,y))return;
   used.add(key);
   circle(x,y,.35,0,3,'trunk');
   // Discos empilhados formam uma copa arredondada.
@@ -187,7 +233,7 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
  if(!offline)fallbackTimer=setTimeout(activateFallback,10000);
  map.on('style.load',()=>{
   if(fallbackUsed||offline)return;
-  try{applyStreetStyle(map,(document.documentElement.dataset.theme??(dark?'dark':'light'))==='dark')}catch(error){console.warn('[Travel map] 3D style unavailable',error)}
+  try{addWaves(map);applyStreetStyle(map,(document.documentElement.dataset.theme??(dark?'dark':'light'))==='dark')}catch(error){console.warn('[Travel map] 3D style unavailable',error)}
  });
  map.on('load',()=>{map.resize();if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=undefined}});
  // Replanta as árvores só quando a área visível muda.
@@ -197,10 +243,11 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
   const c=map.getCenter(),key=`${c.lng.toFixed(3)},${c.lat.toFixed(3)},${map.getZoom()>=15.5}`;
   if(key!==planted&&map.getSource('st-trees')){planted=key;plantTrees(map)}
  });
+ const stopWaves=animateWaves(map);
  map.on('error',event=>console.warn('[Travel map]',event.error||event));
  const resizeObserver=new ResizeObserver(()=>map.resize());
  resizeObserver.observe(container);
- map.once('remove',()=>{resizeObserver.disconnect()});
+ map.once('remove',()=>{resizeObserver.disconnect();stopWaves()});
  return map;
 }
 export function setMapMode(map:MapLibreMap,offline:boolean){map.setStyle(offline?config.map.offlineStyle:config.map.onlineStyle)}
