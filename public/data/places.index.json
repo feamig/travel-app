@@ -1,0 +1,68 @@
+[
+  {
+    "id": "br",
+    "name": "Brasil",
+    "kind": "country",
+    "country": "Brasil",
+    "coordinates": [
+      -51.9253,
+      -14.235
+    ],
+    "zoom": 4
+  },
+  {
+    "id": "sp",
+    "name": "São Paulo",
+    "kind": "state",
+    "country": "Brasil",
+    "coordinates": [
+      -46.6333,
+      -23.5505
+    ],
+    "zoom": 8
+  },
+  {
+    "id": "rio",
+    "name": "Rio de Janeiro",
+    "kind": "city",
+    "country": "Brasil",
+    "coordinates": [
+      -43.1964,
+      -22.9083
+    ],
+    "zoom": 11
+  },
+  {
+    "id": "ny",
+    "name": "New York",
+    "kind": "city",
+    "country": "Estados Unidos",
+    "coordinates": [
+      -74.006,
+      -40.7128
+    ],
+    "zoom": 10
+  },
+  {
+    "id": "paris",
+    "name": "Paris",
+    "kind": "city",
+    "country": "França",
+    "coordinates": [
+      2.3522,
+      48.8566
+    ],
+    "zoom": 11
+  },
+  {
+    "id": "tokyo",
+    "name": "Tóquio",
+    "kind": "city",
+    "country": "Japão",
+    "coordinates": [
+      139.6917,
+      35.6895
+    ],
+    "zoom": 11
+  }
+]
