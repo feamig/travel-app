@@ -23,7 +23,7 @@ function add3DBuildings(map:MapLibreMap){
   type:'fill-extrusion',
   source:'openmaptiles',
   'source-layer':'building',
-  minzoom:14,
+  minzoom:11.5,
   filter:['!=',['get','hide_3d'],true],
   paint:{
    // Residential houses stay warm and subtle; larger public/commercial buildings
@@ -43,14 +43,48 @@ function add3DBuildings(map:MapLibreMap){
    ],
    'fill-extrusion-height':[
     'interpolate',['linear'],['zoom'],
-    13.5,0,
-    15,['max',4,['coalesce',['get','render_height'],['get','height'],6.5]]
+    11.5,0,
+    12.5,['max',4,['coalesce',['get','render_height'],['get','height'],6.5]],
+    15,['max',5,['coalesce',['get','render_height'],['get','height'],7]]
    ],
    'fill-extrusion-base':['coalesce',['get','render_min_height'],0],
    'fill-extrusion-opacity':0.98,
    'fill-extrusion-vertical-gradient':true
   }
  },firstSymbol);
+}
+
+function add3DGreenAreas(map:MapLibreMap){
+ const style=map.getStyle();
+ if(!style.sources?.openmaptiles)return;
+ const hasLayer=(sourceLayer:string)=>style.layers?.some(layer=>(layer as { 'source-layer'?:string })['source-layer']===sourceLayer);
+ const firstSymbol=style.layers?.find(layer=>layer.type==='symbol')?.id;
+ // Lift mapped woodland/grass polygons slightly above the ground. These are real
+ // landcover polygons, not fabricated individual tree locations.
+ if(hasLayer('landcover')&&!map.getLayer('travel-3d-green-landcover')){
+  map.addLayer({
+   id:'travel-3d-green-landcover',type:'fill-extrusion',source:'openmaptiles','source-layer':'landcover',
+   minzoom:12,
+   filter:['in',['get','class'],['literal',['wood','scrub','grass']]],
+   paint:{
+    'fill-extrusion-color':['match',['get','class'],'wood','#477D58','scrub','#679568','grass','#82A879','#6E9A70'],
+    'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.35,15,1.8],
+    'fill-extrusion-base':0,'fill-extrusion-opacity':0.88,'fill-extrusion-vertical-gradient':true
+   }
+  },firstSymbol);
+ }
+ if(hasLayer('landuse')&&!map.getLayer('travel-3d-green-parks')){
+  map.addLayer({
+   id:'travel-3d-green-parks',type:'fill-extrusion',source:'openmaptiles','source-layer':'landuse',
+   minzoom:12,
+   filter:['in',['get','class'],['literal',['park','grass','cemetery']]],
+   paint:{
+    'fill-extrusion-color':['match',['get','class'],'park','#65966D','grass','#82A879','cemetery','#789B78','#719875'],
+    'fill-extrusion-height':['interpolate',['linear'],['zoom'],12,0.25,15,1.2],
+    'fill-extrusion-base':0,'fill-extrusion-opacity':0.82,'fill-extrusion-vertical-gradient':true
+   }
+  },firstSymbol);
+ }
 }
 
 function darkMapColor(map:MapLibreMap){
@@ -91,7 +125,7 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
  if(!offline)fallbackTimer=setTimeout(activateFallback,10000);
  map.on('style.load',()=>{
   if(fallbackUsed||offline)return;
-  try{add3DBuildings(map)}catch(error){console.warn('[Travel map] 3D buildings unavailable',error)}
+  try{add3DBuildings(map);add3DGreenAreas(map)}catch(error){console.warn('[Travel map] 3D buildings unavailable',error)}
  });
  map.on('load',()=>{map.resize();if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=undefined}});
  map.on('error',event=>console.warn('[Travel map]',event.error||event));
