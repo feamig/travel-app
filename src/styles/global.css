@@ -91,3 +91,6 @@
  .bottom-sheet.middle{height:min(72vh,650px)}
  .bottom-sheet.open{height:min(88vh,820px)}
 }
+
+.route-external{display:inline-flex;margin-top:9px;padding:8px 10px;border-radius:9px;background:var(--surface);color:var(--blue);font-size:9px;font-weight:750;text-decoration:none}.route-external:hover{text-decoration:underline}
+.photo-credit{display:block;text-decoration:none}.photo-credit:hover{color:var(--blue);text-decoration:underline}
