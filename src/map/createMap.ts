@@ -69,7 +69,7 @@ function applyStreetStyle(map:MapLibreMap,dark:boolean){
  line('st-sidewalk',roads,{'line-color':p.side,'line-width':roadWidth(14)});
  line('st-road',roads,{'line-color':p.asphalt,'line-width':roadWidth()});
  // De longe, antes do 3D aparecer, as pontes continuam visíveis no plano.
- add({id:'st-bridge-far',type:'line','source-layer':'transportation',maxzoom:14,filter:['all',inClass([...MAIN,'service']),['==',['get','brunnel'],'bridge']],paint:{'line-color':p.asphalt,'line-width':roadWidth()}});
+ add({id:'st-bridge-far',type:'line','source-layer':'transportation',filter:['all',inClass([...MAIN,'service']),['==',['get','brunnel'],'bridge']],paint:{'line-color':p.asphalt,'line-width':roadWidth()}});
  line('st-cycle',['==',['get','subclass'],'cycleway'],{'line-color':p.cycle,'line-width':['interpolate',['exponential',2],['zoom'],14,1,18,9]},14);
  line('st-edge',['all',inClass(MAIN),flat],{'line-color':p.mark,'line-gap-width':['interpolate',['exponential',2],['zoom'],15,2,18,20,20,80],'line-width':1,'line-dasharray':[6,5],'line-opacity':.7},16,'butt');
  line('st-lane',['all',inClass(MAIN),flat],{'line-color':p.mark,'line-width':1.5,'line-dasharray':[10,8]},15,'butt');
@@ -84,9 +84,6 @@ function applyStreetStyle(map:MapLibreMap,dark:boolean){
  add({id:'st-walls',...building,paint:{'fill-extrusion-color':wall,'fill-extrusion-height':height,'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-vertical-gradient':true}});
  add({id:'st-roofs',...building,minzoom:15,paint:{'fill-extrusion-color':['case',['==',['%',['to-number',['id'],0],3],0],p.roof,p.walls[1]],'fill-extrusion-base':height,'fill-extrusion-height':['+',height,1]}});
 
- // Pontes, viadutos e rodovias em 3D (dados preenchidos em buildRoads3D).
- if(!map.getSource('st-3d'))map.addSource('st-3d',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
- add({id:'st-3d',source:'st-3d',type:'fill-extrusion',minzoom:14,paint:{'fill-extrusion-color':['match',['get','part'],'deck',p.asphalt,'mark',p.mark,'rail',p.side,p.walls[4]],'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
 
  const kind:any=['match',['get','class'],['restaurant','fast_food','cafe','bar','beer'],'food',['museum','art_gallery','attraction'],'museum',['park','garden'],'park',['bus','railway'],'transit','parking','parking',['shop','grocery','clothing_store'],'shop','other'];
  const color:any=['match',kind,...Object.entries(PINS).slice(0,-1).flatMap(([k,v])=>[k,v[0]]),dark?p.text:p.text];
@@ -98,71 +95,7 @@ function applyStreetStyle(map:MapLibreMap,dark:boolean){
  map.setLight({anchor:'viewport',position:[1.3,210,35],intensity:dark?.2:.3,color:'#FFF6EA'});
 }
 
-type XY=[number,number];
-/**
- * Ergue pontes e viadutos (com rampas, pilares e guarda-corpos) e dá volume às rodovias.
- * O traçado vem do OpenStreetMap; as alturas são estimadas pelo nível ("layer") da via.
- */
-function buildRoads3D(map:MapLibreMap){
- const source=map.getSource('st-3d') as GeoJSONSource|undefined;
- if(!source||map.getZoom()<14)return;
- const c=map.getCenter(),kx=111320*Math.cos(c.lat*Math.PI/180),ky=110540;
- const toM=([x,y]:number[]):XY=>[(x-c.lng)*kx,(y-c.lat)*ky];
- const toLL=(x:number,y:number):XY=>[c.lng+x/kx,c.lat+y/ky];
- const node=([x,y]:XY)=>`${Math.round(x/2)},${Math.round(y/2)}`;
- const roads=map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation'})
-  .filter(f=>[...MAIN,'service'].includes(f.properties.class)&&f.properties.brunnel!=='tunnel')
-  .flatMap(f=>{
-   const g=f.geometry as any,lines:number[][][]=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
-   return lines.map(l=>({pts:l.map(toM),p:f.properties}));
-  });
- // Pontos onde uma ponte encontra o chão: ali começa a rampa.
- const ground=new Set(roads.filter(r=>r.p.brunnel!=='bridge').flatMap(r=>r.pts.map(node)));
- const features:any[]=[],done=new Set<string>();
- // Retângulo ao longo do trecho a→b, deslocado "off" metros do eixo.
- const slab=(a:XY,b:XY,off:number,width:number,base:number,top:number,part:string)=>{
-  const len=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/len,ny=(b[0]-a[0])/len;
-  const at=(q:XY,d:number)=>toLL(q[0]+nx*d,q[1]+ny*d);
-  const l=off+width/2,r=off-width/2;
-  features.push({type:'Feature',properties:{base,top,part},geometry:{type:'Polygon',coordinates:[[at(a,l),at(b,l),at(b,r),at(a,r),at(a,l)]]}});
- };
- for(const road of roads){
-  const{pts,p}=road,bridge=p.brunnel==='bridge',highway=p.class==='motorway'||p.class==='trunk';
-  if(!bridge&&!highway)continue;
-  const width=p.ramp?8:highway?16:p.class==='primary'?14:p.class==='secondary'||p.class==='tertiary'?12:p.class==='minor'?8:5;
-  const level=bridge?6*Math.max(1,Number(p.layer)||1):.4;
-  const feet=bridge?pts.filter(q=>ground.has(node(q))):[];
-  let walked=0;
-  for(let i=1;i<pts.length;i++){
-   const a=pts[i-1],b=pts[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(len/6);
-   for(let k=0;k<n&&features.length<12000;k++){
-    const lerp=(t:number):XY=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-    const from=lerp(k/n),to=lerp((k+1)/n),mid=lerp((k+.5)/n);
-    walked+=len/n;
-    // Os blocos do mapa se sobrepõem; cada trecho é desenhado uma vez só.
-    const key=`${node(mid)},${bridge}`;
-    if(Math.hypot(...mid)>1200||done.has(key))continue;
-    done.add(key);
-    const climb=feet.length?Math.min(1,Math.min(...feet.map(q=>Math.hypot(q[0]-mid[0],q[1]-mid[1])))/60):1;
-    const h=Math.max(.4,level*climb);
-    slab(from,to,0,width,Math.max(0,h-1.2),h,'deck');
-    for(const side of[-1,1]){
-     const edge=side*(width/2-.3),x=mid[0]-(to[1]-from[1])/(len/n)*edge,y=mid[1]+(to[0]-from[0])/(len/n)*edge;
-     // Sem mureta onde outra via ao nível do chão entra na rodovia.
-     const junction=!bridge&&roads.some(o=>o!==road&&o.p.brunnel!=='bridge'&&o.pts.some((v,j)=>{
-      if(!j)return false;
-      const u=o.pts[j-1],dx=v[0]-u[0],dy=v[1]-u[1],t=Math.max(0,Math.min(1,((x-u[0])*dx+(y-u[1])*dy)/(dx*dx+dy*dy||1)));
-      return Math.hypot(x-u[0]-t*dx,y-u[1]-t*dy)<3;
-     }));
-     if(!junction)slab(from,to,edge,.6,h,h+1.1,'rail');
-    }
-    if(walked%12<6)slab(from,to,0,.3,h,h+.08,'mark');
-    if(bridge&&h>3&&walked%30<len/n)slab(mid,lerp((k+.5)/n+1.8/len),0,Math.min(width*.5,5),0,h-1.2,'pillar');
-   }
-  }
- }
- source.setData({type:'FeatureCollection',features});
-}
+export const satelliteStyle={version:8 as const,sources:{satellite:{type:'raster' as const,tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'}},layers:[{id:'satellite-imagery',type:'raster' as const,source:'satellite'}]};
 
 export function createMap(container:HTMLDivElement,dark:boolean,offline=false):MapLibreMap{
  registerPmtiles();
@@ -171,15 +104,15 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
   container,
   style,
   center:config.map.initialCenter,
-  // O visual 3D aparece a partir do nível de rua.
+  // Enquadramento inicial do mapa.
   zoom:16.8,
   attributionControl:false,
   minZoom:2,
   maxZoom:20,
-  maxPitch:75,
-  pitch:62,
-  bearing:-20,
-  pitchWithRotate:true,
+  maxPitch:0,
+  pitch:0,
+  bearing:0,
+  pitchWithRotate:false,
   renderWorldCopies:true,
   trackResize:true
  });
@@ -200,13 +133,6 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
   try{applyStreetStyle(map,(document.documentElement.dataset.theme??(dark?'dark':'light'))==='dark')}catch(error){console.warn('[Travel map] 3D style unavailable',error)}
  });
  map.on('load',()=>{map.resize();if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=undefined}});
- // Refaz o 3D das vias só quando a área visível muda.
- let built='';
- map.on('style.load',()=>{built=''});
- map.on('idle',()=>{
-  const c=map.getCenter(),key=`${c.lng.toFixed(3)},${c.lat.toFixed(3)},${map.getZoom()>=14}`;
-  if(key!==built&&map.getSource('st-3d')){built=key;buildRoads3D(map)}
- });
  map.on('error',event=>console.warn('[Travel map]',event.error||event));
  const resizeObserver=new ResizeObserver(()=>map.resize());
  resizeObserver.observe(container);
