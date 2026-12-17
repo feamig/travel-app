@@ -1,0 +1,36 @@
+{
+  "version": 8,
+  "sources": {
+    "openmaptiles": {
+      "type": "vector",
+      "url": "pmtiles:///offline/brazil-southeast.pmtiles"
+    }
+  },
+  "layers": [
+    {
+      "id": "offline-background",
+      "type": "background",
+      "paint": {
+        "background-color": "#e9e6df"
+      }
+    },
+    {
+      "id": "offline-water",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "water",
+      "paint": {
+        "fill-color": "#91c9e8"
+      }
+    },
+    {
+      "id": "offline-land",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "landcover",
+      "paint": {
+        "fill-color": "#e9e6df"
+      }
+    }
+  ]
+}
