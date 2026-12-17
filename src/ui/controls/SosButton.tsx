@@ -1,0 +1,1 @@
+import{LifeBuoy}from'lucide-react';export function SosButton(){return <button className="sos-button" aria-label="SOS"><LifeBuoy size={17}/>SOS</button>}

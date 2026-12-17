@@ -1,0 +1,1 @@
+import{Minus,Plus}from'lucide-react';export function ZoomControls({onZoom}:{onZoom:(d:number)=>void}){return <div className="zoom-controls glass"><button onClick={()=>onZoom(1)} aria-label="Zoom in"><Plus/></button><button onClick={()=>onZoom(-1)} aria-label="Zoom out"><Minus/></button></div>}

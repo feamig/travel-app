@@ -1,0 +1,1 @@
+/** Central settings; rename the product and map endpoint here. */ export const config={appName:'Atlas',map:{vectorStyleBase:'https://tiles.openfreemap.org',styleLight:'/styles/style-light.json',styleDark:'/styles/style-dark.json',initialCenter:[-46.6333,-23.5505] as [number,number],initialZoom:3.2}} as const;

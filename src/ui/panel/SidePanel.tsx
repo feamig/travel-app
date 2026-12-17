@@ -1,0 +1,1 @@
+import type{Place}from'../../types';import{ExplorePanel}from'./ExplorePanel';export function SidePanel({places,onSelect}:{places:Place[];onSelect:(p:Place)=>void}){return <aside className="side-panel glass"><ExplorePanel places={places} onSelect={onSelect}/></aside>}

@@ -1,0 +1,1 @@
+export type PlaceCategory='Beach'|'History'|'Wildlife'|'Nature'|'Inland Waters';export interface Place{id:string;name:string;subtitle:string;country:string;category:PlaceCategory;coordinates:[number,number];image:string;rating:string;count:number}export type AppTab='Explore'|'Comment'|'Trip'|'Saved'|'Profile';

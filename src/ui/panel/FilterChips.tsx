@@ -1,0 +1,1 @@
+const filters=[['All',24],['Beaches',12],['Surfing',7],['Trails',5]]as const;export function FilterChips({active,onChange}:{active:string;onChange:(v:string)=>void}){return <div className="filter-chips">{filters.map(([name,count])=><button key={name} className={active===name?'active':''} onClick={()=>onChange(name)}>{name}<span>{count}</span></button>)}</div>}

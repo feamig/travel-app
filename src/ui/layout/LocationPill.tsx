@@ -1,0 +1,1 @@
+import{ChevronDown,MapPin}from'lucide-react';export function LocationPill({onClick}:{onClick:()=>void}){return <button className="location-pill glass" onClick={onClick}><MapPin size={15}/><span>Current location</span><ChevronDown size={14}/></button>}

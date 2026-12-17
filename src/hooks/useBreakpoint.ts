@@ -1,0 +1,1 @@
+import{useEffect,useState}from'react';export function useBreakpoint(query='(min-width: 768px)'){const[m,setM]=useState(()=>typeof window!=='undefined'&&window.matchMedia(query).matches);useEffect(()=>{const q=window.matchMedia(query),u=()=>setM(q.matches);u();q.addEventListener('change',u);return()=>q.removeEventListener('change',u)},[query]);return m}
