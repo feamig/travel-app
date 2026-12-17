@@ -94,3 +94,30 @@
 
 .route-external{display:inline-flex;margin-top:9px;padding:8px 10px;border-radius:9px;background:var(--surface);color:var(--blue);font-size:9px;font-weight:750;text-decoration:none}.route-external:hover{text-decoration:underline}
 .photo-credit{display:block;text-decoration:none}.photo-credit:hover{color:var(--blue);text-decoration:underline}
+
+/* Sidebar destination thumbnails, rotating banner and iOS-style info rows */
+.place-photo{display:block;flex:0 0 58px;width:58px;height:48px;overflow:hidden;border-radius:11px;background:var(--soft)}
+.place-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.place-row .place-icon{display:none}
+.wonder-banner{height:190px}
+.banner-dots{position:absolute;right:12px;bottom:12px;display:flex;gap:4px}
+.banner-dots span{width:5px;height:5px;border-radius:9px;background:#ffffff80;transition:all .2s}
+.banner-dots span.active{width:17px;background:#fff}
+.fact-icon{flex:0 0 30px;width:30px;height:30px;border-radius:10px;background:color-mix(in srgb,var(--blue) 10%,var(--surface));color:var(--blue);display:grid;place-items:center}
+.fact-icon svg{stroke-width:1.8}
+.wonder-description{display:none}
+.travel-origin{display:flex;align-items:center;gap:7px;margin:0 0 7px;color:var(--muted);font-size:10px}
+.travel-origin svg{color:var(--blue)}
+.offer-heading small{display:flex;align-items:center;gap:4px}
+.travel-provider-list{display:flex;flex-direction:column;gap:7px;margin-top:11px}
+.travel-provider{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft);text-decoration:none;color:var(--ink)}
+.travel-provider:hover{border-color:var(--blue)}
+.travel-provider>img{width:29px;height:29px;object-fit:contain;border-radius:8px;background:#fff;padding:4px}
+.travel-provider>span:nth-child(2){flex:1;min-width:0}
+.travel-provider b,.travel-provider small{display:block}
+.travel-provider b{font-size:11px}
+.travel-provider small{margin-top:3px;font-size:8px;color:var(--muted)}
+.provider-cta{display:flex;align-items:center;gap:4px;color:var(--blue);font-size:9px;font-weight:750;white-space:nowrap}
+.price-disclaimer{display:flex;align-items:flex-start;gap:7px;margin-top:11px;padding-top:10px;border-top:1px solid var(--line);font-size:9px;line-height:1.5;color:var(--muted)}
+.price-disclaimer svg{flex:0 0 14px;color:var(--blue)}
+@media(max-width:767px){.bottom-sheet .wonder-banner{height:170px}.bottom-sheet .travel-provider{padding:9px}.bottom-sheet .place-photo{flex-basis:54px;width:54px;height:46px}}
