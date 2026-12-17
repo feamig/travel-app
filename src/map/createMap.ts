@@ -1,7 +1,7 @@
 import maplibregl,{type Map as MapLibreMap}from'maplibre-gl';
 import{config}from'../config';
 
-export const satelliteStyle={version:8 as const,sources:{satellite:{type:'raster' as const,tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'}},layers:[{id:'satellite-imagery',type:'raster' as const,source:'satellite',paint:{'raster-resampling':'linear','raster-fade-duration':0,'raster-contrast':0.06,'raster-saturation':0.08,'raster-brightness-min':0.015,'raster-brightness-max':0.985}}]};
+export const satelliteStyle={version:8 as const,sources:{satellite:{type:'raster' as const,tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'}},layers:[{id:'satellite-imagery',type:'raster' as const,source:'satellite',paint:{'raster-resampling':'linear' as const,'raster-fade-duration':0,'raster-contrast':0.06,'raster-saturation':0.08,'raster-brightness-min':0.015,'raster-brightness-max':0.985}}]};
 
 export function createMap(container:HTMLDivElement):MapLibreMap{
  const style=satelliteStyle;
@@ -30,4 +30,3 @@ export function createMap(container:HTMLDivElement):MapLibreMap{
  map.once('remove',()=>{resizeObserver.disconnect()});
  return map;
 }
-
