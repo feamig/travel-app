@@ -48,7 +48,7 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
  });
  map.on('error',event=>{
   console.error('[Travel map]',event.error||event);
-  if(!fallbackUsed&&!offline&&event.sourceId==='openmaptiles'){
+  if(!fallbackUsed&&!offline){
    if(fallbackTimer)clearTimeout(fallbackTimer);
    fallbackTimer=setTimeout(activateFallback,1200);
   }
