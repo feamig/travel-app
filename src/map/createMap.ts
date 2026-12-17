@@ -37,7 +37,7 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
   renderWorldCopies:true,
   trackResize:true
  });
- map.addControl(new maplibregl.NavigationControl({showCompass:true,showZoom:false,visualizePitch:true}),'top-right');
+ // Compass rotation is handled by the app's side toolbar; avoid duplicate top-right compass.
  map.addControl(new maplibregl.AttributionControl({compact:false,customAttribution:'© OpenStreetMap contributors · © CARTO'}),'bottom-left');
 
  let fallbackTimer:ReturnType<typeof setTimeout>|undefined;
