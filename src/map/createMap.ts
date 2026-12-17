@@ -30,7 +30,9 @@ export function createMap(container:HTMLDivElement,dark:boolean,offline=false):M
   style:offline?config.map.offlineStyle:cartoStyle,
   center:config.map.initialCenter,
   zoom:config.map.initialZoom,
-  attributionControl:false,\n  minZoom:2,\n  maxZoom:20,
+  attributionControl:false,
+  minZoom:2,
+  maxZoom:20,
   maxPitch:65,
   renderWorldCopies:true,
   trackResize:true
