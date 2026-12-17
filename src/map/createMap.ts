@@ -1,12 +1,7 @@
-import maplibregl,{setWorkerUrl,type Map as MapLibreMap}from'maplibre-gl';
-import workerUrl from'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import maplibregl,{type Map as MapLibreMap}from'maplibre-gl';
 import{config}from'../config';
 import{addMapLayers}from'./layers';
 import{applyMapTheme}from'./theme';
-
-// In Vite, serve MapLibre's worker as a bundled local asset instead of relying
-// on a worker URL inferred at runtime. This prevents blank maps in production.
-setWorkerUrl(workerUrl);
 
 export function createMap(container:HTMLDivElement,dark:boolean):MapLibreMap{
  const map=new maplibregl.Map({
